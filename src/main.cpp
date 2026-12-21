@@ -16,13 +16,15 @@ namespace {
 void printUsage(const char* prog) {
     std::cout << "Engine Aggressiveness Statistics (EAS) Tool V6.0 (C++ Port)\n"
               << "Based on Stefan Pohl's EAS Tool V6.0 (www.sp-cc.de)\n\n"
-              << "Usage: " << prog << " [options] <input.pgn>\n\n"
+              << "Usage: " << prog << " [options] <input.pgn|->\n\n"
+              << "Use '-' as input file to read PGN data from stdin.\n\n"
               << "Options:\n"
               << "  --gauntlet             Evaluate only the engine/player with the most games\n"
               << "  --engine <name>        Evaluate only the specified engine/player\n"
               << "  --avg-win-length <N>   Override average length of all won games (moves)\n"
               << "  --output-dir <dir>     Directory for output files (default: current dir)\n"
               << "  --no-pgn-output        Skip writing interesting_wins.pgn and errorgames.pgn\n"
+              << "  --csv                  Write CSV summary to stdout and skip all file outputs\n"
               << "  -h, --help             Show this help message\n";
 }
 
@@ -46,6 +48,7 @@ int main(int argc, char* argv[]) {
         std::string output_dir = ".";
         eas::AnalyzeOptions options;
         bool write_pgn_outputs = true;
+        bool csv_output = false;
 
         for (int i = 1; i < argc; ++i) {
             const std::string arg = argv[i];
@@ -55,6 +58,10 @@ int main(int argc, char* argv[]) {
             } else if (arg == "--gauntlet") {
                 options.gauntlet = true;
             } else if (arg == "--no-pgn-output") {
+                write_pgn_outputs = false;
+                options.store_pgn = false;
+            } else if (arg == "--csv") {
+                csv_output = true;
                 write_pgn_outputs = false;
                 options.store_pgn = false;
             } else if (arg == "--engine") {
@@ -76,6 +83,12 @@ int main(int argc, char* argv[]) {
                     throw std::invalid_argument("--output-dir requires a directory path");
                 }
                 output_dir = argv[++i];
+            } else if (arg == "-") {
+                if (input_path.empty()) {
+                    input_path = arg;
+                } else {
+                    throw std::invalid_argument("Unexpected extra positional argument: " + arg);
+                }
             } else if (!arg.empty() && arg[0] == '-') {
                 throw std::invalid_argument("Unknown option: " + arg);
             } else if (input_path.empty()) {
@@ -94,43 +107,58 @@ int main(int argc, char* argv[]) {
             throw std::invalid_argument("--gauntlet and --engine cannot be used together");
         }
 
-        std::ifstream pgn_file(input_path);
-        if (!pgn_file) {
-            throw std::runtime_error("Failed to open input PGN file: " + input_path);
+        const bool use_stdin = (input_path == "-");
+        std::ifstream pgn_file;
+        if (!use_stdin) {
+            pgn_file.open(input_path);
+            if (!pgn_file) {
+                throw std::runtime_error("Failed to open input PGN file: " + input_path);
+            }
         }
+        std::istream& input_stream = use_stdin ? std::cin : pgn_file;
 
         namespace fs = std::filesystem;
         const fs::path out_dir_path(output_dir);
-        if (!output_dir.empty() && output_dir != ".") {
+        if (!csv_output && !output_dir.empty() && output_dir != ".") {
             fs::create_directories(out_dir_path);
         }
 
         const auto t_start = std::chrono::steady_clock::now();
 
-        std::cout << "***************************************************************\n"
-                  << "***        Engine Aggressiveness Statistics Tool V6.0       ***\n"
-                  << "***        C++ Port (using Disservin's chess-library)       ***\n"
-                  << "***************************************************************\n"
-                  << "*** Parsing and analyzing: " << input_path << '\n';
+        if (!csv_output) {
+            std::cout << "***************************************************************\n"
+                      << "***        Engine Aggressiveness Statistics Tool V6.0       ***\n"
+                      << "***        C++ Port (using Disservin's chess-library)       ***\n"
+                      << "***************************************************************\n"
+                      << "*** Parsing and analyzing: " << (use_stdin ? "stdin" : input_path) << '\n';
+        }
 
         int64_t parse_warnings = 0;
-        const auto games = eas::analyzePgnStream(pgn_file, options.store_pgn, &parse_warnings);
+        const auto games = eas::analyzePgnStream(input_stream, options.store_pgn, &parse_warnings);
 
-        std::cout << "*** Games parsed: " << games.size();
-        if (parse_warnings > 0) {
-            std::cout << " (move/FEN warnings: " << parse_warnings << ")";
+        if (!csv_output) {
+            std::cout << "*** Games parsed: " << games.size();
+            if (parse_warnings > 0) {
+                std::cout << " (move/FEN warnings: " << parse_warnings << ")";
+            }
+            std::cout << '\n';
         }
-        std::cout << '\n';
 
         eas::EasResults results = eas::computeEasResults(games, options);
         results.parse_warnings = parse_warnings;
+
+        if (csv_output) {
+            eas::writeCsvReport(std::cout, results);
+            return 0;
+        }
 
         std::cout << "*** Engines evaluated: " << results.engines.size() << '\n'
                   << "*** Average win length: " << results.avg_length_all_wins << " moves\n"
                   << "*** Short-win limit: " << results.shortwin_movelimit << " moves\n"
                   << "*** Early-sac limit: " << results.earlysac_limit << " moves\n";
 
-        const std::string display_name = fs::path(input_path).filename().string();
+        const std::string display_name =
+            use_stdin ? std::string("stdin") : fs::path(input_path).filename().string();
         const std::string report_path = (out_dir_path / "statistics_EAS_ratinglist.txt").string();
         eas::writeStatisticsReport(report_path, display_name, results);
         std::cout << "*** Rating list written to: " << report_path << '\n';

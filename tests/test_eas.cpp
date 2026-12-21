@@ -436,6 +436,53 @@ void testWrappedCommentsAndPgnEdgeCases() {
     CHECK(games[1].plies == 4);
 }
 
+void testCsvReportOutput() {
+    eas::EasResults res;
+    res.avg_length_all_wins = 87;
+    res.shortwin_movelimit = 72;
+    res.earlysac_limit = 43;
+
+    eas::EngineStats es;
+    es.name = "Engine, \"Pro\"";
+    es.total_eas = 239381;
+    es.eas_sacs = 26790;
+    es.eas_earlysacs = 117584;
+    es.eas_short_wins = 76782;
+    es.eas_bad_draws = 18225;
+    es.numb_wins = 230;
+    es.numb_draws = 500;
+    es.numb_bad_draws = 127;
+    es.avg_length_eng_wins = 85;
+    es.all_sacs_pct = {957, "09.57%"};
+    es.sac_q_pct = {0, "00.00%"};
+    es.sac_5_pct = {43, "00.43%"};
+    es.sac_4_pct = {0, "00.00%"};
+    es.sac_3_pct = {43, "00.43%"};
+    es.sac_2_pct = {130, "01.30%"};
+    es.sac_1_pct = {739, "07.39%"};
+    es.early_sacs_pct = {5909, "59.09%"};
+    es.all_shorts_pct = {2478, "24.78%"};
+    es.very_short_pct = {10000, "100.0%"};
+    es.bad_draws_pct = {2534, "25.34%"};
+    es.warning = false;
+    res.engines.push_back(es);
+
+    std::ostringstream oss;
+    eas::writeCsvReport(oss, res);
+    const std::string csv = oss.str();
+
+    const std::string expected_header =
+        "rank,engine,eas_score,eas_sacs,eas_earlysacs,eas_short_wins,eas_bad_draws,"
+        "wins,draws,bad_draws,avg_win_moves,avg_all_win_moves,shortwin_limit,earlysac_limit,"
+        "sacs_pct,sac_q_pct,sac_5_pct,sac_4_pct,sac_3_pct,sac_2_pct,sac_1_pct,"
+        "early_sacs_pct,all_shorts_pct,very_short_pct,bad_draws_pct,warning\n";
+    const std::string expected_row =
+        "1,\"Engine, \"\"Pro\"\"\",239381,26790,117584,76782,18225,"
+        "230,500,127,85,87,72,43,"
+        "9.57,0.00,0.43,0.00,0.43,1.30,7.39,59.09,24.78,100.00,25.34,0\n";
+    CHECK(csv == expected_header + expected_row);
+}
+
 }  // namespace
 
 int main() {
@@ -445,6 +492,7 @@ int main() {
     testScoringArithmetic();
     testEndToEndPgnAndReports();
     testWrappedCommentsAndPgnEdgeCases();
+    testCsvReportOutput();
     std::cout << "All " << g_passed << " checks passed!\n";
     return 0;
 }

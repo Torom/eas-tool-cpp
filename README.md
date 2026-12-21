@@ -50,8 +50,10 @@ make clean  # removes compiled binaries and object files
 ## Usage
 
 ```bash
-./eas_tool [options] <input.pgn>
+./eas_tool [options] <input.pgn|->
 ```
+
+Use `-` to read PGN data from `stdin`.
 
 ### Options
 
@@ -62,6 +64,7 @@ make clean  # removes compiled binaries and object files
 | `--avg-win-length <N>` | Override the calculated average length of all won games (in moves). |
 | `--output-dir <dir>` | Directory for output files (default: current directory). |
 | `--no-pgn-output` | Skip writing `interesting_wins.pgn` and `errorgames.pgn`. |
+| `--csv` | Output results as CSV to `stdout` and skip file outputs. |
 | `-h`, `--help` | Show usage help. |
 
 ### Examples
@@ -75,6 +78,9 @@ make clean  # removes compiled binaries and object files
 
 # Fast rating-list-only run for a single engine
 ./eas_tool --engine "Stockfish" --no-pgn-output games.pgn
+
+# Read from stdin and print CSV to stdout
+gzip -dc games.pgn.gz | ./eas_tool --csv -
 ```
 
 ## Output Files

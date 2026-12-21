@@ -2,6 +2,7 @@
 #define EAS_REPORT_HPP
 
 #include <cstdint>
+#include <ostream>
 #include <string>
 #include <vector>
 
@@ -13,6 +14,9 @@ namespace eas {
 void writeStatisticsReport(const std::string& path,
                            const std::string& input_filename,
                            const EasResults& results);
+
+// Write machine-readable CSV summary to an output stream.
+void writeCsvReport(std::ostream& out, const EasResults& results);
 
 // Write categorized, length-sorted interesting wins PGN. Returns number of games written.
 int64_t writeInterestingWinsPgn(const std::string& path,

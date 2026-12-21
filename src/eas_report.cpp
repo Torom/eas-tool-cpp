@@ -118,6 +118,27 @@ void writePgnGame(std::ostream& out,
     out << "\n\n";
 }
 
+std::string formatPctDecimal(int x100) {
+    return std::to_string(x100 / 100) + '.' + padZero(x100 % 100, 2);
+}
+
+std::string escapeCsvField(const std::string& field) {
+    if (field.find_first_of(",\"\n\r") == std::string::npos) {
+        return field;
+    }
+    std::string escaped;
+    escaped.reserve(field.size() + 2);
+    escaped.push_back('"');
+    for (char ch : field) {
+        if (ch == '"') {
+            escaped.push_back('"');
+        }
+        escaped.push_back(ch);
+    }
+    escaped.push_back('"');
+    return escaped;
+}
+
 std::unordered_set<std::string> buildEvaluatedSet(const EasResults& results) {
     std::unordered_set<std::string> evaluated;
     evaluated.reserve(results.engines.size());
@@ -303,6 +324,43 @@ void writeStatisticsReport(const std::string& path,
     out << "****************************************************\n";
     out << "*** EAS-Tool (C) 2025 Stefan Pohl (www.sp-cc.de) ***\n";
     out << "****************************************************\n";
+}
+
+void writeCsvReport(std::ostream& out, const EasResults& results) {
+    out << "rank,engine,eas_score,eas_sacs,eas_earlysacs,eas_short_wins,eas_bad_draws,"
+           "wins,draws,bad_draws,avg_win_moves,avg_all_win_moves,shortwin_limit,earlysac_limit,"
+           "sacs_pct,sac_q_pct,sac_5_pct,sac_4_pct,sac_3_pct,sac_2_pct,sac_1_pct,"
+           "early_sacs_pct,all_shorts_pct,very_short_pct,bad_draws_pct,warning\n";
+
+    for (std::size_t i = 0; i < results.engines.size(); ++i) {
+        const auto& es = results.engines[i];
+        out << (i + 1) << ','
+            << escapeCsvField(es.name) << ','
+            << es.total_eas << ','
+            << es.eas_sacs << ','
+            << es.eas_earlysacs << ','
+            << es.eas_short_wins << ','
+            << es.eas_bad_draws << ','
+            << es.numb_wins << ','
+            << es.numb_draws << ','
+            << es.numb_bad_draws << ','
+            << es.avg_length_eng_wins << ','
+            << results.avg_length_all_wins << ','
+            << results.shortwin_movelimit << ','
+            << results.earlysac_limit << ','
+            << formatPctDecimal(es.all_sacs_pct.x100) << ','
+            << formatPctDecimal(es.sac_q_pct.x100) << ','
+            << formatPctDecimal(es.sac_5_pct.x100) << ','
+            << formatPctDecimal(es.sac_4_pct.x100) << ','
+            << formatPctDecimal(es.sac_3_pct.x100) << ','
+            << formatPctDecimal(es.sac_2_pct.x100) << ','
+            << formatPctDecimal(es.sac_1_pct.x100) << ','
+            << formatPctDecimal(es.early_sacs_pct.x100) << ','
+            << formatPctDecimal(es.all_shorts_pct.x100) << ','
+            << formatPctDecimal(es.very_short_pct.x100) << ','
+            << formatPctDecimal(es.bad_draws_pct.x100) << ','
+            << (es.warning ? 1 : 0) << '\n';
+    }
 }
 
 int64_t writeInterestingWinsPgn(const std::string& path,
