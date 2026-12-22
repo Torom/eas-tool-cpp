@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    name: Build & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build & test (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: make all test
+
+      - name: Build & test (macOS)
+        if: matrix.os == 'macos-latest'
+        run: make CXX=clang++ all test
+
+      - name: Build & test (Windows / MinGW)
+        if: matrix.os == 'windows-latest'
+        shell: bash
+        run: |
+          if [ -d /c/msys64/mingw64/bin ]; then
+            export PATH="/c/msys64/mingw64/bin:$PATH"
+          elif [ -d /c/mingw64/bin ]; then
+            export PATH="/c/mingw64/bin:$PATH"
+          fi
+          g++ --version
+          g++ -std=c++17 -O3 -Wall -Wextra -Iinclude -static \
+            src/main.cpp src/material_patterns.cpp src/eas_analyzer.cpp src/eas_report.cpp \
+            -o eas_tool.exe
+          g++ -std=c++17 -O3 -Wall -Wextra -Iinclude -static \
+            tests/test_eas.cpp src/material_patterns.cpp src/eas_analyzer.cpp src/eas_report.cpp \
+            -o test_eas.exe
+          ./test_eas.exe

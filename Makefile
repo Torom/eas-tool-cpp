@@ -1,5 +1,6 @@
 CXX := g++
 CXXFLAGS := -std=c++17 -O3 -Wall -Wextra -Iinclude
+LDFLAGS ?=
 
 HEADERS := $(wildcard include/*.hpp)
 LIB_SRCS := src/material_patterns.cpp src/eas_analyzer.cpp src/eas_report.cpp
@@ -13,10 +14,10 @@ TEST_TARGET := test_eas
 all: $(TARGET)
 
 $(TARGET): src/main.o $(LIB_OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $^
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
 
 $(TEST_TARGET): tests/test_eas.o $(LIB_OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $^
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
 
 src/%.o: src/%.cpp $(HEADERS)
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
