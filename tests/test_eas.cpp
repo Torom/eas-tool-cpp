@@ -371,6 +371,7 @@ void testEndToEndPgnAndReports() {
     std::ifstream iw_in(iw_path);
     std::string iw_content((std::istreambuf_iterator<char>(iw_in)),
                            std::istreambuf_iterator<char>());
+    iw_in.close();
     auto pos_q = iw_content.find("EAS-Tool: Queen Sacrifice found in this game");
     auto pos_2 = iw_content.find("EAS-Tool: 2 PawnUnits Sacrifice found in this game");
     auto pos_s = iw_content.find("EAS-Tool: Game was very short");
@@ -383,6 +384,7 @@ void testEndToEndPgnAndReports() {
     std::ifstream rep_in(report_path);
     std::string rep_content((std::istreambuf_iterator<char>(rep_in)),
                             std::istreambuf_iterator<char>());
+    rep_in.close();
     CHECK(rep_content.find("EAS single-statistics") != std::string::npos);
     CHECK(rep_content.find("2nd Ratinglist") != std::string::npos);
     CHECK(rep_content.find("3rd Ratinglist") != std::string::npos);
